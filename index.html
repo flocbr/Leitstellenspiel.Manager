@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leitstellenspiel – Einsatz- & Wachmanager</title>
+  <style>
+    :root {
+      --bg: #0f1318;
+      --bg-elevated: #171d24;
+      --bg-card: #1c242d;
+      --bg-input: #12171d;
+      --border: #2b3644;
+      --text: #e6edf3;
+      --text-muted: #8b98a9;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+
+      --fw-bg: rgba(220, 38, 38, 0.18);
+      --fw-border: rgba(239, 68, 68, 0.55);
+      --fw-text: #fca5a5;
+
+      --rd-bg: rgba(249, 115, 22, 0.18);
+      --rd-border: rgba(251, 146, 60, 0.55);
+      --rd-text: #fdba74;
+
+      --pol-bg: rgba(16, 185, 129, 0.16);
+      --pol-border: rgba(52, 211, 153, 0.55);
+      --pol-text: #6ee7b7;
+
+      --thw-bg: rgba(59, 130, 246, 0.18);
+      --thw-border: rgba(96, 165, 250, 0.55);
+      --thw-text: #93c5fd;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding-bottom: 60px;
+    }
+
+    /* Top Header & Priority Search */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 19, 24, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .search-hero {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .search-input-wrap {
+      position: relative;
+      flex: 1;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+      font-size: 16px;
+    }
+
+    #globalSearch {
+      width: 100%;
+      padding: 13px 42px 13px 40px;
+      font-size: 16px;
+      background: var(--bg-elevated);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    #globalSearch:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+    }
+
+    #clearSearchBtn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--border);
+      border: none;
+      color: var(--text);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    #clearSearchBtn.visible {
+      display: flex;
+    }
+
+    /* Navigation Tabs */
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: #3e4d60;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .tab-count {
+      background: rgba(0, 0, 0, 0.25);
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .sync-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-dot.ok { background: var(--success); }
+    .status-dot.loading { background: var(--warning); animation: pulse 1s infinite; }
+    .status-dot.err { background: var(--danger); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Buttons */
+    .btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+
+    .btn:hover {
+      border-color: #46576d;
+      background: #222b36;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    /* Main Content & Views */
+    main {
+      padding: 16px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Toolbar below search */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .station-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .pill-fw { background: var(--fw-bg); border-color: var(--fw-border); color: var(--fw-text); }
+    .pill-rd { background: var(--rd-bg); border-color: var(--rd-border); color: var(--rd-text); }
+    .pill-pol { background: var(--pol-bg); border-color: var(--pol-border); color: var(--pol-text); }
+    .pill-thw { background: var(--thw-bg); border-color: var(--thw-border); color: var(--thw-text); }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Mission Cards */
+    .missions-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .mission-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 15px;
+      transition: border-color 0.15s;
+    }
+
+    .mission-card:hover {
+      border-color: #3d4d61;
+    }
+
+    .mission-card.locked {
+      opacity: 0.72;
+      border-style: dashed;
+    }
+
+    .mission-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+
+    .mission-title-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mission-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .credits-badge {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .req-badge {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .req-badge.warn {
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .vehicle-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .v-badge {
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .v-badge.org-Feuerwehr {
+      background: var(--fw-bg);
+      border-color: var(--fw-border);
+      color: var(--fw-text);
+    }
+
+    .v-badge.org-Rettungsdienst {
+      background: var(--rd-bg);
+      border-color: var(--rd-border);
+      color: var(--rd-text);
+    }
+
+    .v-badge.org-Polizei {
+      background: var(--pol-bg);
+      border-color: var(--pol-border);
+      color: var(--pol-text);
+    }
+
+    .v-badge.org-THW {
+      background: var(--thw-bg);
+      border-color: var(--thw-border);
+      color: var(--thw-text);
+    }
+
+    .mission-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .note-box {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .spread-wrap {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .spread-link {
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .spread-link:hover {
+      background: rgba(59, 130, 246, 0.26);
+    }
+
+    .variant-switcher {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .variant-chip {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .variant-chip.active {
+      border-color: var(--accent);
+      color: #fff;
+      background: rgba(59, 130, 246, 0.2);
+    }
+
+    /* Vehicles Tab */
+    .form-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .field.sm {
+      flex: 0 0 90px;
+      min-width: 80px;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="url"],
+    select {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      width: 100%;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    /* Organization Picker inside Mission Modal */
+    .veh-picker-section {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .org-subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .org-subtab {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+
+    .org-subtab:hover {
+      color: var(--text);
+    }
+
+    .org-subtab.active[data-org="Feuerwehr"] {
+      background: var(--fw-bg);
+      border-color: var(--fw-border);
+      color: var(--fw-text);
+    }
+
+    .org-subtab.active[data-org="Rettungsdienst"] {
+      background: var(--rd-bg);
+      border-color: var(--rd-border);
+      color: var(--rd-text);
+    }
+
+    .org-subtab.active[data-org="Polizei"] {
+      background: var(--pol-bg);
+      border-color: var(--pol-border);
+      color: var(--pol-text);
+    }
+
+    .org-subtab.active[data-org="THW"] {
+      background: var(--thw-bg);
+      border-color: var(--thw-border);
+      color: var(--thw-text);
+    }
+
+    .org-subtab.active[data-org="Sonstige"] {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .org-badge-count {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 0 5px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    .picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .veh-stepper {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .veh-stepper.selected {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.14);
+    }
+
+    .veh-stepper-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .stepper-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .step-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-btn:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .step-val {
+      min-width: 20px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .selected-preview {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      min-height: 32px;
+    }
+
+    .preview-chip {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .preview-chip:hover {
+      border-color: var(--danger);
+    }
+
+    .vehicle-columns {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .org-column {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .org-column h3 {
+      font-size: 15px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .vehicle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .vehicle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 9px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Stations & Trainings */
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .training-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .training-card.done {
+      border-color: var(--success);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .countdown {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .training-card.done .countdown {
+      color: #6ee7b7;
+      border-color: var(--success);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 620px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      background: var(--bg-elevated);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container">
+      <!-- PRIORITÄT 1: Suchleiste ganz oben -->
+      <div class="search-hero">
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            id="globalSearch"
+            placeholder="Einsatz suchen (z. B. Gartenlaubenbrand, ELW-1, NEF)..."
+            autocomplete="off"
+            autofocus
+          />
+          <button id="clearSearchBtn" title="Suche leeren (ESC)">✕</button>
+        </div>
+      </div>
+
+      <div class="nav-bar">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="missions">
+            🚨 Einsätze <span class="tab-count" id="countMissions">0</span>
+          </button>
+          <button class="tab-btn" data-tab="vehicles">
+            🚒 Fahrzeuge <span class="tab-count" id="countVehicles">0</span>
+          </button>
+          <button class="tab-btn" data-tab="stations">
+            🏢 Wachen <span class="tab-count" id="countStations">0</span>
+          </button>
+          <button class="tab-btn" data-tab="trainings">
+            🎓 Lehrgänge <span class="tab-count" id="countTrainings">0</span>
+          </button>
+        </div>
+
+        <div class="sync-status">
+          <span class="status-dot" id="syncDot"></span>
+          <span id="syncText">Bereit</span>
+          <button class="btn btn-sm" id="syncNowBtn" title="Mit Google Sheets synchronisieren">↻ Sync</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: EINSÄTZE -->
+    <section id="tab-missions" class="tab-panel active">
+      <div class="toolbar">
+        <div class="station-pills" id="stationSummaryPills">
+          <span style="color: var(--text-muted);">Aktive Wachen:</span>
+          <span class="pill pill-fw">0 FW</span>
+          <span class="pill pill-rd">0 RD</span>
+          <span class="pill pill-pol">0 POL</span>
+          <span class="pill pill-thw">0 THW</span>
+        </div>
+
+        <div class="toolbar-actions">
+          <label class="toggle-label">
+            <input type="checkbox" id="showAllVariantsToggle" />
+            Alle Stufen zeigen
+          </label>
+          <button class="btn btn-primary" id="openNewMissionBtn">+ Neuer Einsatz</button>
+        </div>
+      </div>
+
+      <div id="missionsContainer" class="missions-grid"></div>
+    </section>
+
+    <!-- TAB 2: FAHRZEUGE -->
+    <section id="tab-vehicles" class="tab-panel">
+      <div class="form-card">
+        <form id="addVehicleForm" class="form-row">
+          <div class="field">
+            <label for="newVehicleName">Fahrzeug-Kürzel / Name</label>
+            <input type="text" id="newVehicleName" placeholder="z. B. ELW-1, HLF 20, NEF, FuStW, GKW" required />
+          </div>
+          <div class="field">
+            <label for="newVehicleOrg">Organisation</label>
+            <select id="newVehicleOrg">
+              <option value="Feuerwehr">Feuerwehr</option>
+              <option value="Rettungsdienst">Rettungsdienst</option>
+              <option value="Polizei">Polizei</option>
+              <option value="THW">THW</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">+ Hinzufügen</button>
+        </form>
+      </div>
+
+      <div class="vehicle-columns" id="vehiclesColumns"></div>
+    </section>
+
+    <!-- TAB 3: WACHEN & VERWALTUNG -->
+    <section id="tab-stations" class="tab-panel">
+      <div class="form-card">
+        <form id="addStationForm" class="form-row">
+          <div class="field">
+            <label for="newStationName">Wachenname</label>
+            <input type="text" id="newStationName" placeholder="z. B. FW Dannenbüttel" required />
+          </div>
+          <div class="field">
+            <label for="newStationType">Typ</label>
+            <select id="newStationType">
+              <option value="Feuerwehr">Feuerwehr</option>
+              <option value="Rettungsdienst">Rettungsdienst</option>
+              <option value="Polizei">Polizei</option>
+              <option value="THW">THW</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">+ Wache hinzufügen</button>
+        </form>
+      </div>
+
+      <div id="stationsList"></div>
+
+      <div class="form-card" style="margin-top: 20px;">
+        <div class="form-row">
+          <div class="field">
+            <label for="apiUrlInput">Google Apps Script Web-App URL</label>
+            <input type="url" id="apiUrlInput" />
+          </div>
+          <button type="button" class="btn" id="saveApiUrlBtn">URL speichern</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LEHRGÄNGE -->
+    <section id="tab-trainings" class="tab-panel">
+      <div class="form-card">
+        <form id="addTrainingForm" class="form-row">
+          <div class="field">
+            <label for="trainingStationSelect">Wache</label>
+            <select id="trainingStationSelect" required></select>
+          </div>
+          <div class="field">
+            <label for="trainingCourseInput">Lehrgang</label>
+            <input type="text" id="trainingCourseInput" placeholder="z. B. Zugführer, Notarzt, GW-Messtechnik" required />
+          </div>
+          <div class="field sm">
+            <label for="trainingDays">Tage</label>
+            <input type="number" id="trainingDays" min="0" value="3" required />
+          </div>
+          <div class="field sm">
+            <label for="trainingHours">Stunden</label>
+            <input type="number" id="trainingHours" min="0" max="23" value="0" required />
+          </div>
+          <div class="field sm">
+            <label for="trainingMinutes">Minuten</label>
+            <input type="number" id="trainingMinutes" min="0" max="59" value="0" required />
+          </div>
+          <button type="submit" class="btn btn-primary">+ Starten</button>
+        </form>
+        <div style="margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap;">
+          <span style="font-size: 12px; color: var(--text-muted); align-self: center;">Schnellwahl:</span>
+          <button type="button" class="btn btn-sm quick-duration" data-days="3">3 Tage</button>
+          <button type="button" class="btn btn-sm quick-duration" data-days="5">5 Tage</button>
+          <button type="button" class="btn btn-sm quick-duration" data-days="7">7 Tage</button>
+        </div>
+      </div>
+
+      <div id="trainingsList"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: EINSATZ HINZUFÜGEN / BEARBEITEN -->
+  <div class="modal-backdrop" id="missionModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="missionModalTitle">Einsatz bearbeiten</h3>
+        <button class="btn btn-sm" id="closeMissionModalBtn">✕</button>
+      </div>
+      <form id="missionForm">
+        <input type="hidden" id="mRowIndex" />
+        <div class="modal-grid">
+          <div class="field full">
+            <label for="mName">Einsatzname</label>
+            <input type="text" id="mName" required />
+          </div>
+
+          <!-- INTERAKTIVER FAHRZEUG-PICKER NACH ORGANISATION -->
+          <div class="field full veh-picker-section">
+            <label style="margin-bottom: 6px;">Benötigte Fahrzeuge auswählen (Klick auf Name oder + / −)</label>
+            <div class="org-subtabs" id="pickerOrgTabs">
+              <button type="button" class="org-subtab active" data-org="Feuerwehr">
+                🚒 Feuerwehr <span class="org-badge-count" id="badgeCount-Feuerwehr">0</span>
+              </button>
+              <button type="button" class="org-subtab" data-org="Rettungsdienst">
+                🚑 RD <span class="org-badge-count" id="badgeCount-Rettungsdienst">0</span>
+              </button>
+              <button type="button" class="org-subtab" data-org="Polizei">
+                🚓 POL <span class="org-badge-count" id="badgeCount-Polizei">0</span>
+              </button>
+              <button type="button" class="org-subtab" data-org="THW">
+                🚜 THW <span class="org-badge-count" id="badgeCount-THW">0</span>
+              </button>
+              <button type="button" class="org-subtab" data-org="Sonstige">
+                🌊 Sonstige <span class="org-badge-count" id="badgeCount-Sonstige">0</span>
+              </button>
+            </div>
+
+            <div id="pickerContentArea"></div>
+
+            <div class="selected-preview" id="selectedVehiclesPreview"></div>
+          </div>
+
+          <div class="field">
+            <label for="mMinFw">Min. Feuerwachen</label>
+            <input type="number" id="mMinFw" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="mMinRd">Min. Rettungswachen</label>
+            <input type="number" id="mMinRd" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="mMinPol">Min. Polizeiwachen</label>
+            <input type="number" id="mMinPol" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="mMinThw">Min. THW-Ortsverbände</label>
+            <input type="number" id="mMinThw" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="mCredits">Vergütung (Credits)</label>
+            <input type="number" id="mCredits" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="mSpread">Mögliche Ausbreitung</label>
+            <input type="text" id="mSpread" placeholder="Optional" />
+          </div>
+          <div class="field full">
+            <label for="mNotes">Notizen / Nachforderungen</label>
+            <input type="text" id="mNotes" placeholder="z. B. NEF 60%" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="cancelMissionModalBtn">Abbrechen</button>
+          <button type="submit" class="btn btn-primary">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: WACHE BEARBEITEN -->
+  <div class="modal-backdrop" id="stationModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Wache bearbeiten</h3>
+        <button class="btn btn-sm" id="closeStationModalBtn">✕</button>
+      </div>
+      <form id="stationEditForm">
+        <input type="hidden" id="sRowIndex" />
+        <div class="modal-grid">
+          <div class="field full">
+            <label for="sEditName">Wachenname</label>
+            <input type="text" id="sEditName" required />
+          </div>
+          <div class="field full">
+            <label for="sEditType">Typ</label>
+            <select id="sEditType">
+              <option value="Feuerwehr">Feuerwehr</option>
+              <option value="Rettungsdienst">Rettungsdienst</option>
+              <option value="Polizei">Polizei</option>
+              <option value="THW">THW</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="cancelStationModalBtn">Abbrechen</button>
+          <button type="submit" class="btn btn-primary">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: LEHRGANG BEARBEITEN -->
+  <div class="modal-backdrop" id="trainingModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Lehrgang bearbeiten</h3>
+        <button class="btn btn-sm" id="closeTrainingModalBtn">✕</button>
+      </div>
+      <form id="trainingEditForm">
+        <input type="hidden" id="tRowIndex" />
+        <input type="hidden" id="tLocalId" />
+        <div class="modal-grid">
+          <div class="field full">
+            <label for="tEditStation">Wache</label>
+            <select id="tEditStation" required></select>
+          </div>
+          <div class="field full">
+            <label for="tEditCourse">Lehrgang</label>
+            <input type="text" id="tEditCourse" required />
+          </div>
+          <div class="field">
+            <label for="tEditDays">Tage</label>
+            <input type="number" id="tEditDays" min="0" value="0" required />
+          </div>
+          <div class="field">
+            <label for="tEditHours">Stunden</label>
+            <input type="number" id="tEditHours" min="0" max="23" value="0" required />
+          </div>
+          <div class="field full">
+            <label for="tEditMinutes">Minuten</label>
+            <input type="number" id="tEditMinutes" min="0" max="59" value="0" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="cancelTrainingModalBtn">Abbrechen</button>
+          <button type="submit" class="btn btn-primary">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbxoaD1gCZ-DsJwMsRubntZC9bKVUCuCy9aV6B8IDfTwJnbrkDhkB43f3CvE7DG6SGm5/exec";
+    const STORAGE_KEY = "lss_manager_state_v1";
+
+    const ORGS = ["Feuerwehr", "Rettungsdienst", "Polizei", "THW"];
+
+    let state = {
+      apiUrl: DEFAULT_API_URL,
+      missions: [],
+      vehicles: {
+        Feuerwehr: ["LF", "ELW-1", "DLK", "RW"],
+        Rettungsdienst: ["RTW", "NEF", "KTW"],
+        Polizei: ["FuStW"],
+        THW: ["GKW", "MzGW"]
+      },
+      stations: [],
+      trainings: [],
+      selectedVariantByName: {}
+    };
+
+    // Modal vehicle picker state
+    let modalActiveOrg = "Feuerwehr";
+    let modalVehCounts = {}; // { "LF": 2, "RTW": 1, ... }
+    let modalCustomVehicles = ""; // Free text for "Sonstige" (Wasserrettung, etc.)
+
+    // --- Persistence & Helpers ---
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            apiUrl: parsed.apiUrl || DEFAULT_API_URL
+          };
+        }
+      } catch (e) {
+        console.warn("Konnte lokalen Cache nicht laden:", e);
+      }
+      document.getElementById("apiUrlInput").value = state.apiUrl;
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Konnte lokalen Cache nicht speichern:", e);
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function setSyncStatus(status, text) {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncText");
+      dot.className = "status-dot " + status;
+      label.textContent = text;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function toInt(val) {
+      const n = parseInt(val, 10);
+      return isNaN(n) ? 0 : n;
+    }
+
+    // --- API Communication ---
+    async function syncFromSheet(silent = false) {
+      if (!state.apiUrl) return;
+      setSyncStatus("loading", "Lade...");
+      try {
+        const res = await fetch(state.apiUrl + "?action=all");
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "API-Fehler");
+
+        const data = json.data || {};
+        state.missions = Array.isArray(data.missions) ? data.missions : [];
+        if (data.vehicles) {
+          state.vehicles = {
+            Feuerwehr: data.vehicles.Feuerwehr || [],
+            Rettungsdienst: data.vehicles.Rettungsdienst || [],
+            Polizei: data.vehicles.Polizei || [],
+            THW: data.vehicles.THW || []
+          };
+        }
+        state.stations = Array.isArray(data.stations) ? data.stations : [];
+
+        const oldTrainings = state.trainings || [];
+        const incomingTrainings = Array.isArray(data.trainings) ? data.trainings : [];
+        state.trainings = incomingTrainings.map((t, idx) => {
+          const d = toInt(t.Tage);
+          const h = toInt(t.Stunden);
+          const m = toInt(t.Minuten);
+          const match = oldTrainings.find(
+            o => o.Wache === t.Wache && o.Lehrgang === t.Lehrgang && o.Tage == d && o.Stunden == h && o.Minuten == m
+          );
+          const endTime = match && match.endTime
+            ? match.endTime
+            : Date.now() + (d * 86400000) + (h * 3600000) + (m * 60000);
+          return {
+            _rowIndex: t._rowIndex,
+            localId: match ? match.localId : "tr_" + Date.now() + "_" + idx,
+            Wache: t.Wache || "",
+            Lehrgang: t.Lehrgang || "",
+            Tage: d,
+            Stunden: h,
+            Minuten: m,
+            endTime
+          };
+        });
+
+        saveLocalState();
+        renderAll();
+        const now = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+        setSyncStatus("ok", "Sync " + now);
+        if (!silent) showToast("Daten aus Google Sheets aktualisiert");
+      } catch (err) {
+        console.error(err);
+        setSyncStatus("err", "Offline / Fehler");
+        if (!silent) showToast("Sync fehlgeschlagen: " + err.message);
+      }
+    }
+
+    async function postToSheet(payload) {
+      if (!state.apiUrl) return { ok: false };
+      setSyncStatus("loading", "Speichere...");
+      try {
+        const res = await fetch(state.apiUrl, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "Fehler beim Speichern");
+        setSyncStatus("ok", "Gespeichert");
+        return json;
+      } catch (err) {
+        console.error(err);
+        setSyncStatus("err", "Sync-Fehler");
+        showToast("Fehler beim Schreiben ins Sheet: " + err.message);
+        return { ok: false };
+      }
+    }
+
+    // --- Station Counts & Vehicle Matching ---
+    function getStationCounts() {
+      const counts = { Feuerwehr: 0, Rettungsdienst: 0, Polizei: 0, THW: 0 };
+      (state.stations || []).forEach(s => {
+        const type = String(s.Typ || "").trim();
+        if (counts[type] !== undefined) counts[type]++;
+      });
+      return counts;
+    }
+
+    function getVehicleOrg(rawBadge) {
+      const cleanName = rawBadge.replace(/^\d+\s*x\s*/i, "").trim().toLowerCase();
+      for (const org of ORGS) {
+        const list = state.vehicles[org] || [];
+        if (list.some(v => v.trim().toLowerCase() === cleanName)) {
+          return org;
+        }
+      }
+      return "";
+    }
+
+    function parseVehicles(vehicleStr) {
+      if (!vehicleStr) return [];
+      return String(vehicleStr)
+        .split(",")
+        .map(part => part.trim())
+        .filter(Boolean)
+        .map(part => {
+          const normalized = part.replace(/^(\d+)\s*x\s*/i, "$1x ");
+          return {
+            label: normalized,
+            org: getVehicleOrg(normalized)
+          };
+        });
+    }
+
+    // --- Interactive Modal Vehicle Picker Logic ---
+    function getAllKnownVehiclesMap() {
+      // Maps lowercase vehicle name -> canonical name from state.vehicles
+      const map = new Map();
+      ORGS.forEach(org => {
+        (state.vehicles[org] || []).forEach(v => {
+          const clean = String(v).trim();
+          if (clean) map.set(clean.toLowerCase(), clean);
+        });
+      });
+      return map;
+    }
+
+    function loadVehiclesIntoModal(vehicleStr) {
+      modalVehCounts = {};
+      const unknownParts = [];
+      const knownMap = getAllKnownVehiclesMap();
+
+      if (vehicleStr) {
+        String(vehicleStr)
+          .split(",")
+          .map(p => p.trim())
+          .filter(Boolean)
+          .forEach(part => {
+            const match = part.match(/^(\d+)\s*x\s*(.+)$/i);
+            const qty = match ? parseInt(match[1], 10) : 1;
+            const rawName = (match ? match[2] : part).trim();
+            const canonical = knownMap.get(rawName.toLowerCase());
+
+            if (canonical) {
+              modalVehCounts[canonical] = (modalVehCounts[canonical] || 0) + qty;
+            } else {
+              unknownParts.push(match ? `${qty}x ${rawName}` : rawName);
+            }
+          });
+      }
+
+      modalCustomVehicles = unknownParts.join(", ");
+      modalActiveOrg = "Feuerwehr";
+      renderModalVehiclePicker();
+    }
+
+    function buildVehiclesStringFromModal() {
+      const parts = [];
+      // Keep consistent order: Feuerwehr -> Rettungsdienst -> Polizei -> THW -> Sonstige
+      ORGS.forEach(org => {
+        (state.vehicles[org] || []).forEach(v => {
+          const qty = toInt(modalVehCounts[v]);
+          if (qty > 0) parts.push(`${qty}x ${v}`);
+        });
+      });
+
+      if (modalCustomVehicles.trim()) {
+        modalCustomVehicles
+          .split(",")
+          .map(s => s.trim())
+          .filter(Boolean)
+          .forEach(s => {
+            parts.push(s.replace(/^(\d+)\s*x\s*/i, "$1x "));
+          });
+      }
+
+      return parts.join(", ");
+    }
+
+    window.adjustModalVehicle = function(vehName, delta) {
+      const current = toInt(modalVehCounts[vehName]);
+      const next = Math.max(0, current + delta);
+      if (next === 0) {
+        delete modalVehCounts[vehName];
+      } else {
+        modalVehCounts[vehName] = next;
+      }
+      renderModalVehiclePicker();
+    };
+
+    window.setModalVehicleExact = function(vehName, val) {
+      const next = Math.max(0, toInt(val));
+      if (next === 0) {
+        delete modalVehCounts[vehName];
+      } else {
+        modalVehCounts[vehName] = next;
+      }
+      renderModalVehiclePicker();
+    };
+
+    function renderModalVehiclePicker() {
+      // 1. Update org tab active state & badge counts
+      document.querySelectorAll("#pickerOrgTabs .org-subtab").forEach(btn => {
+        const org = btn.getAttribute("data-org");
+        btn.classList.toggle("active", org === modalActiveOrg);
+      });
+
+      ORGS.forEach(org => {
+        const sum = (state.vehicles[org] || []).reduce((acc, v) => acc + toInt(modalVehCounts[v]), 0);
+        const badge = document.getElementById("badgeCount-" + org);
+        if (badge) badge.textContent = sum;
+      });
+
+      const customList = modalCustomVehicles
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean);
+      const customBadge = document.getElementById("badgeCount-Sonstige");
+      if (customBadge) customBadge.textContent = customList.length;
+
+      // 2. Render active tab content
+      const area = document.getElementById("pickerContentArea");
+      if (modalActiveOrg === "Sonstige") {
+        area.innerHTML = `
+          <div class="field">
+            <label for="modalCustomInput">Sonstige Fahrzeuge (z. B. Wasserrettung, Werksfeuerwehr, kommagetrennt)</label>
+            <input
+              type="text"
+              id="modalCustomInput"
+              value="${escapeHtml(modalCustomVehicles)}"
+              placeholder="z. B. 1x GW-Wasserrettung, 1x Boot, 1x Teleskopmast"
+            />
+          </div>
+        `;
+        const customInput = document.getElementById("modalCustomInput");
+        customInput.addEventListener("input", () => {
+          modalCustomVehicles = customInput.value;
+          updateSelectedPreviewOnly();
+        });
+        customInput.focus();
+      } else {
+        const list = state.vehicles[modalActiveOrg] || [];
+        if (list.length === 0) {
+          area.innerHTML = `<div style="font-size: 13px; color: var(--text-muted); padding: 10px 0;">Keine Fahrzeuge unter ${modalActiveOrg} angelegt. Du kannst sie im Reiter „Fahrzeuge“ hinzufügen.</div>`;
+        } else {
+          area.innerHTML = `
+            <div class="picker-grid">
+              ${list.map(v => {
+                const qty = toInt(modalVehCounts[v]);
+                const safeV = escapeHtml(v);
+                return `
+                  <div class="veh-stepper ${qty > 0 ? "selected" : ""}">
+                    <span class="veh-stepper-name" onclick="adjustModalVehicle('${safeV}', 1)" title="${safeV} (+1)">${safeV}</span>
+                    <div class="stepper-controls">
+                      <button type="button" class="step-btn" onclick="adjustModalVehicle('${safeV}', -1)">−</button>
+                      <span class="step-val">${qty}</span>
+                      <button type="button" class="step-btn" onclick="adjustModalVehicle('${safeV}', 1)">+</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+        }
+      }
+
+      updateSelectedPreviewOnly();
+    }
+
+    function updateSelectedPreviewOnly() {
+      const preview = document.getElementById("selectedVehiclesPreview");
+      const chips = [];
+
+      ORGS.forEach(org => {
+        (state.vehicles[org] || []).forEach(v => {
+          const qty = toInt(modalVehCounts[v]);
+          if (qty > 0) {
+            const safeV = escapeHtml(v);
+            chips.push(
+              `<span class="preview-chip v-badge org-${org}" onclick="adjustModalVehicle('${safeV}', -1)" title="Klick zum Verringern">${qty}x ${safeV} ×</span>`
+            );
+          }
+        });
+      });
+
+      const customItems = modalCustomVehicles
+        .split(",")
+        .map(s => s.trim())
+        .filter(Boolean);
+      const customBadge = document.getElementById("badgeCount-Sonstige");
+      if (customBadge) customBadge.textContent = customItems.length;
+
+      customItems.forEach(item => {
+        const formatted = item.replace(/^(\d+)\s*x\s*/i, "$1x ");
+        chips.push(`<span class="preview-chip">${escapeHtml(formatted)}</span>`);
+      });
+
+      if (chips.length === 0) {
+        preview.innerHTML = `<span style="font-size: 12px; color: var(--text-muted);">Noch keine Fahrzeuge ausgewählt</span>`;
+      } else {
+        preview.innerHTML = `<span style="font-size: 12px; color: var(--text-muted); margin-right: 4px;">Ausgewählt:</span>` + chips.join("");
+      }
+    }
+
+    document.querySelectorAll("#pickerOrgTabs .org-subtab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        modalActiveOrg = btn.getAttribute("data-org");
+        renderModalVehiclePicker();
+      });
+    });
+
+    // --- Mission Scoring & Filtering ---
+    function scoreMission(m) {
+      const vehCount = parseVehicles(m["Benötigte Fahrzeuge"]).reduce((acc, v) => {
+        const match = v.label.match(/^(\d+)x/i);
+        return acc + (match ? parseInt(match[1], 10) : 1);
+      }, 0);
+      const reqSum =
+        toInt(m["Min. Feuerwachen"]) +
+        toInt(m["Min. Rettungswachen"]) +
+        toInt(m["Min. Polizeiwachen"]) +
+        toInt(m["Min. THW-Ortsverbände"]);
+      const credits = toInt(m["Vergütung"]);
+      return vehCount * 10000 + reqSum * 100 + credits / 1000;
+    }
+
+    function isMissionUnlocked(m, counts) {
+      return (
+        toInt(m["Min. Feuerwachen"]) <= counts.Feuerwehr &&
+        toInt(m["Min. Rettungswachen"]) <= counts.Rettungsdienst &&
+        toInt(m["Min. Polizeiwachen"]) <= counts.Polizei &&
+        toInt(m["Min. THW-Ortsverbände"]) <= counts.THW
+      );
+    }
+
+    // --- Render Functions ---
+    function renderAll() {
+      renderStations();
+      renderVehicles();
+      renderTrainings();
+      renderMissions();
+      updateTabCounts();
+    }
+
+    function updateTabCounts() {
+      const uniqueNames = new Set((state.missions || []).map(m => String(m.Einsatzname || "").trim()).filter(Boolean));
+      document.getElementById("countMissions").textContent = uniqueNames.size;
+
+      const totalVeh = ORGS.reduce((sum, o) => sum + ((state.vehicles[o] || []).length), 0);
+      document.getElementById("countVehicles").textContent = totalVeh;
+
+      document.getElementById("countStations").textContent = (state.stations || []).length;
+      document.getElementById("countTrainings").textContent = (state.trainings || []).length;
+    }
+
+    function renderMissions() {
+      const container = document.getElementById("missionsContainer");
+      const query = document.getElementById("globalSearch").value.trim().toLowerCase();
+      const showAllVariants = document.getElementById("showAllVariantsToggle").checked;
+      const counts = getStationCounts();
+
+      document.getElementById("stationSummaryPills").innerHTML = `
+        <span style="color: var(--text-muted);">Aktive Wachen:</span>
+        <span class="pill pill-fw">${counts.Feuerwehr} FW</span>
+        <span class="pill pill-rd">${counts.Rettungsdienst} RD</span>
+        <span class="pill pill-pol">${counts.Polizei} POL</span>
+        <span class="pill pill-thw">${counts.THW} THW</span>
+      `;
+
+      const filteredRows = (state.missions || []).filter(m => {
+        if (!query) return true;
+        const hay = [
+          m["Einsatzname"],
+          m["Benötigte Fahrzeuge"],
+          m["Mögliche Ausbreitung"],
+          m["Notizen / Nachforderungen"]
+        ]
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(query);
+      });
+
+      if (filteredRows.length === 0) {
+        container.innerHTML = `<div class="empty-state">Keine passenden Einsätze gefunden.</div>`;
+        return;
+      }
+
+      const groups = new Map();
+      filteredRows.forEach(m => {
+        const name = String(m["Einsatzname"] || "Unbenannt").trim();
+        if (!groups.has(name)) groups.set(name, []);
+        groups.get(name).push(m);
+      });
+
+      const cardsHtml = [];
+
+      groups.forEach((variants, name) => {
+        const sorted = [...variants].sort((a, b) => scoreMission(b) - scoreMission(a));
+        const unlocked = sorted.filter(v => isMissionUnlocked(v, counts));
+
+        let activeVariant = null;
+        const manualRowIdx = state.selectedVariantByName[name];
+        if (manualRowIdx) {
+          activeVariant = sorted.find(v => v._rowIndex === manualRowIdx) || null;
+        }
+        if (!activeVariant) {
+          activeVariant = unlocked.length > 0 ? unlocked[0] : sorted[sorted.length - 1];
+        }
+
+        const toDisplay = showAllVariants ? sorted : [activeVariant];
+
+        toDisplay.forEach(m => {
+          const canRun = isMissionUnlocked(m, counts);
+          const badges = parseVehicles(m["Benötigte Fahrzeuge"]);
+          const reqParts = [];
+          if (toInt(m["Min. Feuerwachen"]) > 0) reqParts.push(`${toInt(m["Min. Feuerwachen"])} FW`);
+          if (toInt(m["Min. Rettungswachen"]) > 0) reqParts.push(`${toInt(m["Min. Rettungswachen"])} RD`);
+          if (toInt(m["Min. Polizeiwachen"]) > 0) reqParts.push(`${toInt(m["Min. Polizeiwachen"])} POL`);
+          if (toInt(m["Min. THW-Ortsverbände"]) > 0) reqParts.push(`${toInt(m["Min. THW-Ortsverbände"])} THW`);
+
+          const spreadList = String(m["Mögliche Ausbreitung"] || "")
+            .split(",")
+            .map(s => s.trim())
+            .filter(Boolean);
+
+          const notes = String(m["Notizen / Nachforderungen"] || "").trim();
+          const credits = toInt(m["Vergütung"]).toLocaleString("de-DE");
+
+          let variantSwitcherHtml = "";
+          if (!showAllVariants && sorted.length > 1) {
+            const chips = sorted.map((v, i) => {
+              const vUnlocked = isMissionUnlocked(v, counts);
+              const vLabel = [
+                toInt(v["Min. Feuerwachen"]) ? `${v["Min. Feuerwachen"]}FW` : "",
+                toInt(v["Min. Rettungswachen"]) ? `${v["Min. Rettungswachen"]}RD` : "",
+                toInt(v["Min. Polizeiwachen"]) ? `${v["Min. Polizeiwachen"]}POL` : "",
+                toInt(v["Min. THW-Ortsverbände"]) ? `${v["Min. THW-Ortsverbände"]}THW` : ""
+              ].filter(Boolean).join("/") || `Stufe ${i + 1}`;
+              const isSelected = v._rowIndex === m._rowIndex;
+              return `<button class="variant-chip ${isSelected ? "active" : ""}" onclick="selectVariant('${escapeHtml(name)}', ${v._rowIndex})">${vLabel}${vUnlocked ? "" : " 🔒"}</button>`;
+            }).join("");
+            variantSwitcherHtml = `<div class="variant-switcher"><span>Varianten (${sorted.length}):</span>${chips}</div>`;
+          }
+
+          cardsHtml.push(`
+            <article class="mission-card ${canRun ? "" : "locked"}">
+              <div class="mission-top">
+                <div class="mission-title-wrap">
+                  <span class="mission-title">${escapeHtml(name)}</span>
+                  <span class="credits-badge">${credits} Cr.</span>
+                  ${reqParts.length ? `<span class="req-badge ${canRun ? "" : "warn"}">${canRun ? "Ab" : "Benötigt"}: ${reqParts.join(" · ")}</span>` : ""}
+                </div>
+                <div class="card-actions">
+                  <button class="btn btn-sm" onclick="openEditMission(${m._rowIndex})" title="Bearbeiten">✎</button>
+                  <button class="btn btn-sm btn-danger" onclick="deleteMission(${m._rowIndex})" title="Löschen">🗑</button>
+                </div>
+              </div>
+
+              <div class="vehicle-badges">
+                ${badges.map(b => `<span class="v-badge ${b.org ? "org-" + b.org : ""}">${escapeHtml(b.label)}</span>`).join("")}
+              </div>
+
+              ${(notes || spreadList.length) ? `
+                <div class="mission-meta">
+                  ${notes ? `<div class="note-box">⚠️ ${escapeHtml(notes)}</div>` : ""}
+                  ${spreadList.length ? `
+                    <div class="spread-wrap">
+                      <span>↳ Ausbreitung:</span>
+                      ${spreadList.map(sp => `<button class="spread-link" onclick="searchFor('${escapeHtml(sp)}')">${escapeHtml(sp)}</button>`).join("")}
+                    </div>
+                  ` : ""}
+                </div>
+              ` : ""}
+
+              ${variantSwitcherHtml}
+            </article>
+          `);
+        });
+      });
+
+      container.innerHTML = cardsHtml.join("");
+    }
+
+    function renderVehicles() {
+      const container = document.getElementById("vehiclesColumns");
+      const pillClass = {
+        Feuerwehr: "pill-fw",
+        Rettungsdienst: "pill-rd",
+        Polizei: "pill-pol",
+        THW: "pill-thw"
+      };
+
+      container.innerHTML = ORGS.map(org => {
+        const items = state.vehicles[org] || [];
+        return `
+          <div class="org-column">
+            <h3>
+              <span class="pill ${pillClass[org]}">${org}</span>
+              <span style="font-size: 12px; color: var(--text-muted);">${items.length}</span>
+            </h3>
+            <div class="vehicle-list">
+              ${items.length === 0 ? `<div style="font-size: 12px; color: var(--text-muted);">Keine Fahrzeuge</div>` : ""}
+              ${items.map(name => `
+                <div class="vehicle-item">
+                  <span>${escapeHtml(name)}</span>
+                  <div style="display: flex; gap: 4px;">
+                    <button class="btn btn-sm" onclick="editVehicle('${org}', '${escapeHtml(name)}')" title="Umbenennen">✎</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteVehicle('${org}', '${escapeHtml(name)}')" title="Löschen">✕</button>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderStations() {
+      const list = document.getElementById("stationsList");
+      const selectAdd = document.getElementById("trainingStationSelect");
+      const selectEdit = document.getElementById("tEditStation");
+
+      const pillClass = {
+        Feuerwehr: "pill-fw",
+        Rettungsdienst: "pill-rd",
+        Polizei: "pill-pol",
+        THW: "pill-thw"
+      };
+
+      if (!state.stations || state.stations.length === 0) {
+        list.innerHTML = `<div class="empty-state">Noch keine Wachen eingetragen.</div>`;
+      } else {
+        list.innerHTML = state.stations.map(s => `
+          <div class="list-item">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span class="pill ${pillClass[s.Typ] || ""}">${escapeHtml(s.Typ)}</span>
+              <strong>${escapeHtml(s.Wachenname)}</strong>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-sm" onclick="openEditStation(${s._rowIndex})">✎ Bearbeiten</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteStation(${s._rowIndex})">🗑</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const optionsHtml = (state.stations || []).length === 0
+        ? `<option value="">-- Bitte zuerst Wache anlegen --</option>`
+        : state.stations.map(s => `<option value="${escapeHtml(s.Wachenname)}">[${escapeHtml(s.Typ)}] ${escapeHtml(s.Wachenname)}</option>`).join("");
+
+      selectAdd.innerHTML = optionsHtml;
+      selectEdit.innerHTML = optionsHtml;
+    }
+
+    function formatRemaining(ms) {
+      if (ms <= 0) return "FERTIG!";
+      const totalSec = Math.floor(ms / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const pad = n => String(n).padStart(2, "0");
+      return `${d}T ${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    function renderTrainings() {
+      const container = document.getElementById("trainingsList");
+      if (!state.trainings || state.trainings.length === 0) {
+        container.innerHTML = `<div class="empty-state">Keine laufenden Lehrgänge vorhanden.</div>`;
+        return;
+      }
+
+      const sorted = [...state.trainings].sort((a, b) => a.endTime - b.endTime);
+
+      container.innerHTML = sorted.map(t => {
+        const rem = t.endTime - Date.now();
+        const done = rem <= 0;
+        return `
+          <div class="training-card ${done ? "done" : ""}" data-endtime="${t.endTime}">
+            <div>
+              <div style="font-weight: 700; font-size: 15px;">${escapeHtml(t.Lehrgang)}</div>
+              <div style="font-size: 13px; color: var(--text-muted);">Wache: <strong>${escapeHtml(t.Wache)}</strong></div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="countdown" data-countdown="${t.endTime}">${formatRemaining(rem)}</span>
+              <button class="btn btn-sm" onclick="openEditTraining('${escapeHtml(t.localId)}')" title="Bearbeiten">✎</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteTraining('${escapeHtml(t.localId)}')" title="Löschen / Abhaken">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function tickCountdowns() {
+      document.querySelectorAll("[data-countdown]").forEach(el => {
+        const end = Number(el.getAttribute("data-countdown"));
+        const rem = end - Date.now();
+        el.textContent = formatRemaining(rem);
+        const card = el.closest(".training-card");
+        if (card && rem <= 0) card.classList.add("done");
+      });
+    }
+
+    // --- Interactive Actions ---
+    window.selectVariant = function(name, rowIndex) {
+      state.selectedVariantByName[name] = rowIndex;
+      renderMissions();
+    };
+
+    window.searchFor = function(term) {
+      const input = document.getElementById("globalSearch");
+      input.value = term;
+      document.getElementById("clearSearchBtn").classList.add("visible");
+      renderMissions();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    // Missions CRUD
+    document.getElementById("openNewMissionBtn").addEventListener("click", () => {
+      document.getElementById("missionModalTitle").textContent = "Neuen Einsatz anlegen";
+      document.getElementById("mRowIndex").value = "";
+      document.getElementById("missionForm").reset();
+      document.getElementById("mMinFw").value = 1;
+      loadVehiclesIntoModal("");
+      document.getElementById("missionModal").classList.add("open");
+      setTimeout(() => document.getElementById("mName").focus(), 50);
+    });
+
+    window.openEditMission = function(rowIndex) {
+      const m = state.missions.find(item => item._rowIndex === rowIndex);
+      if (!m) return;
+      document.getElementById("missionModalTitle").textContent = "Einsatz bearbeiten";
+      document.getElementById("mRowIndex").value = m._rowIndex;
+      document.getElementById("mName").value = m["Einsatzname"] || "";
+
+      loadVehiclesIntoModal(m["Benötigte Fahrzeuge"] || "");
+
+      document.getElementById("mMinFw").value = toInt(m["Min. Feuerwachen"]);
+      document.getElementById("mMinRd").value = toInt(m["Min. Rettungswachen"]);
+      document.getElementById("mMinPol").value = toInt(m["Min. Polizeiwachen"]);
+      document.getElementById("mMinThw").value = toInt(m["Min. THW-Ortsverbände"]);
+      document.getElementById("mCredits").value = toInt(m["Vergütung"]);
+      document.getElementById("mSpread").value = m["Mögliche Ausbreitung"] || "";
+      document.getElementById("mNotes").value = m["Notizen / Nachforderungen"] || "";
+      document.getElementById("missionModal").classList.add("open");
+    };
+
+    function closeMissionModal() {
+      document.getElementById("missionModal").classList.remove("open");
+    }
+    document.getElementById("closeMissionModalBtn").onclick = closeMissionModal;
+    document.getElementById("cancelMissionModalBtn").onclick = closeMissionModal;
+
+    document.getElementById("missionForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const vehiclesCombined = buildVehiclesStringFromModal();
+      if (!vehiclesCombined) {
+        showToast("Bitte mindestens ein Fahrzeug auswählen!");
+        return;
+      }
+
+      const rowIndexVal = document.getElementById("mRowIndex").value;
+      const item = {
+        "Einsatzname": document.getElementById("mName").value.trim(),
+        "Benötigte Fahrzeuge": vehiclesCombined,
+        "Min. Feuerwachen": toInt(document.getElementById("mMinFw").value),
+        "Min. Rettungswachen": toInt(document.getElementById("mMinRd").value),
+        "Min. Polizeiwachen": toInt(document.getElementById("mMinPol").value),
+        "Min. THW-Ortsverbände": toInt(document.getElementById("mMinThw").value),
+        "Vergütung": toInt(document.getElementById("mCredits").value),
+        "Mögliche Ausbreitung": document.getElementById("mSpread").value.trim(),
+        "Notizen / Nachforderungen": document.getElementById("mNotes").value.trim()
+      };
+
+      closeMissionModal();
+
+      if (rowIndexVal) {
+        const rowIndex = Number(rowIndexVal);
+        const idx = state.missions.findIndex(m => m._rowIndex === rowIndex);
+        if (idx !== -1) state.missions[idx] = { ...item, _rowIndex: rowIndex };
+        saveLocalState();
+        renderAll();
+        showToast("Einsatz aktualisiert");
+        await postToSheet({ entity: "missions", operation: "update", rowIndex, item });
+      } else {
+        const res = await postToSheet({ entity: "missions", operation: "add", item });
+        const newRowIndex = res.rowIndex || Date.now();
+        state.missions.push({ ...item, _rowIndex: newRowIndex });
+        saveLocalState();
+        renderAll();
+        showToast("Einsatz hinzugefügt");
+      }
+    });
+
+    window.deleteMission = async function(rowIndex) {
+      if (!confirm("Diesen Einsatz wirklich löschen?")) return;
+      state.missions = state.missions.filter(m => m._rowIndex !== rowIndex);
+      saveLocalState();
+      renderAll();
+      showToast("Einsatz gelöscht");
+      await postToSheet({ entity: "missions", operation: "delete", rowIndex });
+      await syncFromSheet(true);
+    };
+
+    // Vehicles CRUD
+    document.getElementById("addVehicleForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const name = document.getElementById("newVehicleName").value.trim();
+      const category = document.getElementById("newVehicleOrg").value;
+      if (!name) return;
+
+      if (!state.vehicles[category].includes(name)) {
+        state.vehicles[category].push(name);
+      }
+      document.getElementById("newVehicleName").value = "";
+      saveLocalState();
+      renderAll();
+      showToast(`${name} zu ${category} hinzugefügt`);
+      await postToSheet({ entity: "vehicles", operation: "add", category, name });
+    });
+
+    window.editVehicle = async function(category, oldName) {
+      const newName = prompt("Neuer Fahrzeugname:", oldName);
+      if (!newName || newName.trim() === "" || newName.trim() === oldName) return;
+      const clean = newName.trim();
+      const list = state.vehicles[category] || [];
+      const idx = list.indexOf(oldName);
+      if (idx !== -1) list[idx] = clean;
+      saveLocalState();
+      renderAll();
+      showToast("Fahrzeug umbenannt");
+      await postToSheet({ entity: "vehicles", operation: "update", category, oldName, newName: clean });
+    };
+
+    window.deleteVehicle = async function(category, name) {
+      if (!confirm(`Fahrzeug "${name}" aus ${category} entfernen?`)) return;
+      state.vehicles[category] = (state.vehicles[category] || []).filter(v => v !== name);
+      saveLocalState();
+      renderAll();
+      showToast("Fahrzeug entfernt");
+      await postToSheet({ entity: "vehicles", operation: "delete", category, name });
+    };
+
+    // Stations CRUD
+    document.getElementById("addStationForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const Wachenname = document.getElementById("newStationName").value.trim();
+      const Typ = document.getElementById("newStationType").value;
+      if (!Wachenname) return;
+
+      document.getElementById("newStationName").value = "";
+      const item = { Wachenname, Typ };
+      const res = await postToSheet({ entity: "stations", operation: "add", item });
+      state.stations.push({ ...item, _rowIndex: res.rowIndex || Date.now() });
+      saveLocalState();
+      renderAll();
+      showToast("Wache hinzugefügt");
+    });
+
+    window.openEditStation = function(rowIndex) {
+      const s = state.stations.find(item => item._rowIndex === rowIndex);
+      if (!s) return;
+      document.getElementById("sRowIndex").value = s._rowIndex;
+      document.getElementById("sEditName").value = s.Wachenname;
+      document.getElementById("sEditType").value = s.Typ;
+      document.getElementById("stationModal").classList.add("open");
+    };
+
+    function closeStationModal() {
+      document.getElementById("stationModal").classList.remove("open");
+    }
+    document.getElementById("closeStationModalBtn").onclick = closeStationModal;
+    document.getElementById("cancelStationModalBtn").onclick = closeStationModal;
+
+    document.getElementById("stationEditForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const rowIndex = Number(document.getElementById("sRowIndex").value);
+      const item = {
+        Wachenname: document.getElementById("sEditName").value.trim(),
+        Typ: document.getElementById("sEditType").value
+      };
+      const idx = state.stations.findIndex(s => s._rowIndex === rowIndex);
+      if (idx !== -1) state.stations[idx] = { ...item, _rowIndex: rowIndex };
+      closeStationModal();
+      saveLocalState();
+      renderAll();
+      showToast("Wache aktualisiert");
+      await postToSheet({ entity: "stations", operation: "update", rowIndex, item });
+    });
+
+    window.deleteStation = async function(rowIndex) {
+      if (!confirm("Diese Wache wirklich löschen?")) return;
+      state.stations = state.stations.filter(s => s._rowIndex !== rowIndex);
+      saveLocalState();
+      renderAll();
+      showToast("Wache gelöscht");
+      await postToSheet({ entity: "stations", operation: "delete", rowIndex });
+      await syncFromSheet(true);
+    };
+
+    // Trainings CRUD
+    document.querySelectorAll(".quick-duration").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("trainingDays").value = btn.getAttribute("data-days");
+        document.getElementById("trainingHours").value = 0;
+        document.getElementById("trainingMinutes").value = 0;
+      });
+    });
+
+    document.getElementById("addTrainingForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const Wache = document.getElementById("trainingStationSelect").value;
+      const Lehrgang = document.getElementById("trainingCourseInput").value.trim();
+      const Tage = toInt(document.getElementById("trainingDays").value);
+      const Stunden = toInt(document.getElementById("trainingHours").value);
+      const Minuten = toInt(document.getElementById("trainingMinutes").value);
+
+      if (!Wache) {
+        showToast("Bitte lege zuerst eine Wache an!");
+        return;
+      }
+
+      const endTime = Date.now() + (Tage * 86400000) + (Stunden * 3600000) + (Minuten * 60000);
+      const item = { Wache, Lehrgang, Tage, Stunden, Minuten };
+
+      document.getElementById("trainingCourseInput").value = "";
+      const res = await postToSheet({ entity: "trainings", operation: "add", item });
+
+      state.trainings.push({
+        ...item,
+        _rowIndex: res.rowIndex || Date.now(),
+        localId: "tr_" + Date.now(),
+        endTime
+      });
+
+      saveLocalState();
+      renderAll();
+      showToast("Lehrgang gestartet");
+    });
+
+    window.openEditTraining = function(localId) {
+      const t = state.trainings.find(item => item.localId === localId);
+      if (!t) return;
+      const rem = Math.max(0, t.endTime - Date.now());
+      const totalMin = Math.ceil(rem / 60000);
+      const d = Math.floor(totalMin / 1440);
+      const h = Math.floor((totalMin % 1440) / 60);
+      const m = totalMin % 60;
+
+      document.getElementById("tRowIndex").value = t._rowIndex || "";
+      document.getElementById("tLocalId").value = t.localId;
+      document.getElementById("tEditStation").value = t.Wache;
+      document.getElementById("tEditCourse").value = t.Lehrgang;
+      document.getElementById("tEditDays").value = d;
+      document.getElementById("tEditHours").value = h;
+      document.getElementById("tEditMinutes").value = m;
+      document.getElementById("trainingModal").classList.add("open");
+    };
+
+    function closeTrainingModal() {
+      document.getElementById("trainingModal").classList.remove("open");
+    }
+    document.getElementById("closeTrainingModalBtn").onclick = closeTrainingModal;
+    document.getElementById("cancelTrainingModalBtn").onclick = closeTrainingModal;
+
+    document.getElementById("trainingEditForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const localId = document.getElementById("tLocalId").value;
+      const rowIndex = Number(document.getElementById("tRowIndex").value);
+      const Wache = document.getElementById("tEditStation").value;
+      const Lehrgang = document.getElementById("tEditCourse").value.trim();
+      const Tage = toInt(document.getElementById("tEditDays").value);
+      const Stunden = toInt(document.getElementById("tEditHours").value);
+      const Minuten = toInt(document.getElementById("tEditMinutes").value);
+      const endTime = Date.now() + (Tage * 86400000) + (Stunden * 3600000) + (Minuten * 60000);
+
+      const idx = state.trainings.findIndex(t => t.localId === localId);
+      if (idx !== -1) {
+        state.trainings[idx] = { ...state.trainings[idx], Wache, Lehrgang, Tage, Stunden, Minuten, endTime };
+      }
+      closeTrainingModal();
+      saveLocalState();
+      renderAll();
+      showToast("Lehrgang aktualisiert");
+      if (rowIndex) {
+        await postToSheet({
+          entity: "trainings",
+          operation: "update",
+          rowIndex,
+          item: { Wache, Lehrgang, Tage, Stunden, Minuten }
+        });
+      }
+    });
+
+    window.deleteTraining = async function(localId) {
+      const t = state.trainings.find(item => item.localId === localId);
+      if (!t) return;
+      state.trainings = state.trainings.filter(item => item.localId !== localId);
+      saveLocalState();
+      renderAll();
+      showToast("Lehrgang entfernt");
+      if (t._rowIndex) {
+        await postToSheet({ entity: "trainings", operation: "delete", rowIndex: t._rowIndex });
+        await syncFromSheet(true);
+      }
+    };
+
+    // --- Event Listeners ---
+    const searchInput = document.getElementById("globalSearch");
+    const clearBtn = document.getElementById("clearSearchBtn");
+
+    searchInput.addEventListener("input", () => {
+      clearBtn.classList.toggle("visible", searchInput.value.length > 0);
+      const missionsTabBtn = document.querySelector('.tab-btn[data-tab="missions"]');
+      if (!missionsTabBtn.classList.contains("active")) {
+        missionsTabBtn.click();
+      }
+      renderMissions();
+    });
+
+    searchInput.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        searchInput.value = "";
+        clearBtn.classList.remove("visible");
+        renderMissions();
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      clearBtn.classList.remove("visible");
+      searchInput.focus();
+      renderMissions();
+    });
+
+    document.getElementById("showAllVariantsToggle").addEventListener("change", renderMissions);
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.getAttribute("data-tab")).classList.add("active");
+      });
+    });
+
+    document.getElementById("syncNowBtn").addEventListener("click", () => syncFromSheet(false));
+
+    document.getElementById("saveApiUrlBtn").addEventListener("click", () => {
+      state.apiUrl = document.getElementById("apiUrlInput").value.trim();
+      saveLocalState();
+      showToast("Web-App URL gespeichert");
+      syncFromSheet(false);
+    });
+
+    // --- Init ---
+    loadLocalState();
+    renderAll();
+    syncFromSheet(true);
+    setInterval(tickCountdowns, 1000);
+    window.addEventListener("load", () => searchInput.focus());
+  </script>
+</body>
+</html>
